@@ -1,65 +1,193 @@
-import Image from "next/image";
+"use client";
+import { useState, useEffect } from "react";
+import TextEditor from "@/components/TextEditor";
+import ProfileSelector from "../components/ProfileSelector";
+import {
+  Profile,
+  loadProfiles,
+  saveProfiles,
+} from "@/lib/profiles";
 
 export default function Home() {
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [activeProfileId, setActiveProfileId] =
+    useState<Profile["id"]>("academic");
+  const [aiText, setAiText] = useState<string>("");
+  const [output, setOutput] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
+  const [copied, setCopied] = useState<boolean>(false);
+  const [remaining, setRemaining] = useState<{
+    minute: number;
+    day: number;
+  } | null>(null);
+
+  // Load profiles from localStorage on mount
+  useEffect(() => {
+    setProfiles(loadProfiles());
+  }, []);
+
+  const handleProfileSave = (
+    id: Profile["id"],
+    sample: string
+  ) => {
+    const updated = profiles.map((p) =>
+      p.id === id ? { ...p, sample } : p
+    );
+    setProfiles(updated);
+    saveProfiles(updated);
+  };
+
+  const activeProfile = profiles.find(
+    (p) => p.id === activeProfileId
+  );
+
+  const handleHumanize = async (): Promise<void> => {
+    if (!aiText || aiText.length < 50) {
+      setError("Please enter at least 50 characters to rewrite.");
+      return;
+    }
+    setError("");
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/humanize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          writingSample: activeProfile?.sample ?? "",
+          aiText,
+        }),
+      });
+
+      const data: { 
+        result?: string; 
+        error?: string ;
+        remaining?: { minute: number; day: number };
+      } = await res.json();
+
+      if (data.error) {
+        setError(data.error);
+        return;
+      }
+
+      setOutput(data.result ?? "");
+      if (data.remaining) setRemaining(data.remaining);
+    } catch (err) {
+      setError("Something went wrong. Try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopy = (): void => {
+    navigator.clipboard.writeText(output);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="min-h-screen bg-zinc-950 text-white 
+    px-4 py-10">
+
+      {/* Header */}
+      <div className="max-w-5xl mx-auto mb-8 text-center">
+        <h1 className="text-3xl font-bold tracking-tight">
+          WriteMyWay
+        </h1>
+        <p className="text-zinc-500 mt-2 text-sm">
+          Rewrite AI text in your personal style
+        </p>
+      </div>
+
+      {/* Profile Selector */}
+      {profiles.length > 0 && (
+        <ProfileSelector
+          profiles={profiles}
+          activeId={activeProfileId}
+          onSelect={setActiveProfileId}
+          onSave={handleProfileSave}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+      )}
+
+      {/* Active Profile Warning */}
+      {activeProfile && !activeProfile.sample && (
+        <div className="max-w-5xl mx-auto mb-6">
+          <p className="text-xs text-yellow-500/70 text-center">
+            ⚠ No writing sample saved for{" "}
+            {activeProfile.label} profile — output will be
+            generic. Click "Add" above to save your style.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      {/* Text Input */}
+      <div className="max-w-5xl mx-auto">
+        <TextEditor
+          label="AI Text to Rewrite"
+          value={aiText}
+          onChange={setAiText}
+          placeholder="Paste the AI-generated text you want 
+          to humanize..."
+        />
+      </div>
+
+      {/* Button */}
+      <div className="max-w-5xl mx-auto mt-6 flex 
+      justify-center">
+        <button
+          onClick={handleHumanize}
+          disabled={loading}
+          className="bg-white text-black font-semibold 
+          px-8 py-3 rounded-full text-sm hover:bg-zinc-200 
+          transition disabled:opacity-50 
+          disabled:cursor-not-allowed"
+        >
+          {loading ? "Rewriting..." : "Humanize →"}
+        </button>
+      </div>
+
+      {remaining && (
+        <p className="text-center text-xs text-zinc-600 mt-3">
+          {remaining.day} rewrites remaining today
+        </p>
+      )}
+
+      {/* Error */}
+      {error && (
+        <p className="text-center text-red-400 text-sm mt-4">
+          {error}
+        </p>
+      )}
+
+      {/* Output */}
+      {output && (
+        <div className="max-w-5xl mx-auto mt-8">
+          <div className="bg-zinc-900 border border-zinc-700 
+          rounded-xl p-6">
+            <div className="flex justify-between 
+            items-center mb-4">
+              <span className="text-sm font-medium 
+              text-zinc-400">
+                Rewritten Output
+              </span>
+              <button
+                onClick={handleCopy}
+                className="text-xs text-zinc-400 
+                hover:text-white border border-zinc-700 
+                px-3 py-1 rounded-full transition"
+              >
+                {copied ? "Copied ✓" : "Copy"}
+              </button>
+            </div>
+            <p className="text-white text-sm leading-relaxed 
+            whitespace-pre-wrap">
+              {output}
+            </p>
+          </div>
         </div>
-      </main>
-    </div>
+      )}
+
+    </main>
   );
 }
