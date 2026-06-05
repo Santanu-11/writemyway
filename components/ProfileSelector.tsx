@@ -38,8 +38,10 @@ export default function ProfileSelector({
         Select a writing profile
       </p>
 
-      {/* Profile Cards */}
-      <div className="grid grid-cols-3 gap-3">
+      
+      {/* Profile Cards — scroll on mobile, grid on desktop */}
+      <div className="flex gap-3 overflow-x-auto pb-2 
+      md:grid md:grid-cols-3 md:overflow-visible">
         {profiles.map((profile) => (
           <div
             key={profile.id}
@@ -47,6 +49,7 @@ export default function ProfileSelector({
             className={`
               relative cursor-pointer rounded-xl border p-4
               transition-all duration-150
+              min-w-40 md:min-w-0 shrink-0 md:shrink
               ${
                 activeId === profile.id
                   ? "border-white bg-zinc-800"
@@ -57,16 +60,13 @@ export default function ProfileSelector({
             {/* Profile Header */}
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-
-                {/* Colored Letter Badge — replaces emoji */}
                 <div className={`
-                  w-6 h-6 rounded-md ${profile.color} 
+                  w-6 h-6 rounded-md ${profile.color}
                   flex items-center justify-center
                   text-white text-xs font-bold shrink-0
                 `}>
                   {profile.label[0]}
                 </div>
-
                 <span className="text-sm font-medium text-white">
                   {profile.label}
                 </span>
@@ -80,14 +80,15 @@ export default function ProfileSelector({
                 }}
                 className="text-xs text-zinc-500 hover:text-white
                 transition px-2 py-0.5 rounded-full border
-                border-zinc-700 hover:border-zinc-500"
+                border-zinc-700 hover:border-zinc-500 ml-2 shrink-0"
               >
                 {profile.sample ? "Edit" : "Add"}
               </button>
             </div>
 
-            {/* Sample Preview */}
-            <p className="text-xs text-zinc-600 line-clamp-2">
+            {/* Sample Preview — hidden on mobile */}
+            <p className="hidden md:block text-xs text-zinc-600 
+            line-clamp-2">
               {profile.sample ? profile.sample : "No sample saved yet"}
             </p>
 

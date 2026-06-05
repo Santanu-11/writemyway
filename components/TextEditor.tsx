@@ -23,11 +23,11 @@ export default function TextEditor({
         onChange={(e) => onChange?.(e.target.value)}
         placeholder={placeholder}
         readOnly={readOnly}
-        rows={10}
+        //rows={6}
         className="w-full bg-zinc-900 text-white border 
         border-zinc-700 rounded-xl p-4 text-sm resize-none
         focus:outline-none focus:border-zinc-500
-        placeholder:text-zinc-600"
+        placeholder:text-zinc-600 min-h-40 md:min-h-60"
       />
       <span className="text-xs text-zinc-600 text-right">
         {value.length} characters

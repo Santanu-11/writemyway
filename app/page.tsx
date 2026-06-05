@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import TextEditor from "@/components/TextEditor";
+import DiffView from "@/components/DiffView";
 import ProfileSelector from "../components/ProfileSelector";
 import {
   Profile,
@@ -21,6 +22,7 @@ export default function Home() {
     minute: number;
     day: number;
   } | null>(null);
+  const [viewMode, setViewMode] = useState<"clean" | "diff">("clean");
 
   // Load profiles from localStorage on mount
   useEffect(() => {
@@ -115,8 +117,7 @@ export default function Home() {
         <div className="max-w-5xl mx-auto mb-6">
           <p className="text-xs text-yellow-500/70 text-center">
             ⚠ No writing sample saved for{" "}
-            {activeProfile.label} profile — output will be
-            generic. Click "Add" above to save your style.
+            {activeProfile.label} — output will be generic. 
           </p>
         </div>
       )}
@@ -163,28 +164,64 @@ export default function Home() {
       {/* Output */}
       {output && (
         <div className="max-w-5xl mx-auto mt-8">
-          <div className="bg-zinc-900 border border-zinc-700 
-          rounded-xl p-6">
-            <div className="flex justify-between 
-            items-center mb-4">
-              <span className="text-sm font-medium 
-              text-zinc-400">
-                Rewritten Output
-              </span>
-              <button
-                onClick={handleCopy}
-                className="text-xs text-zinc-400 
-                hover:text-white border border-zinc-700 
-                px-3 py-1 rounded-full transition"
-              >
-                {copied ? "Copied ✓" : "Copy"}
-              </button>
-            </div>
-            <p className="text-white text-sm leading-relaxed 
-            whitespace-pre-wrap">
-              {output}
-            </p>
+
+          {/* Toggle */}
+          <div className="flex items-center justify-center gap-1 
+          mb-4 bg-zinc-900 border border-zinc-800 rounded-full 
+          p-1 w-fit mx-auto">
+            <button
+              onClick={() => setViewMode("clean")}
+              className={`text-xs px-4 py-1.5 rounded-full transition
+              font-medium ${
+                viewMode === "clean"
+                  ? "bg-white text-black"
+                  : "text-zinc-500 hover:text-white"
+              }`}
+            >
+              Output
+            </button>
+            <button
+              onClick={() => setViewMode("diff")}
+              className={`text-xs px-4 py-1.5 rounded-full transition
+              font-medium ${
+                viewMode === "diff"
+                  ? "bg-white text-black"
+                  : "text-zinc-500 hover:text-white"
+              }`}
+            >
+              Diff View
+            </button>
           </div>
+
+          {/* Clean Output */}
+          {viewMode === "clean" && (
+            <div className="bg-zinc-900 border border-zinc-700 
+            rounded-xl p-6">
+              <div className="flex justify-between items-center mb-4">
+                <span className="text-sm font-medium text-zinc-400">
+                  Rewritten Output
+                </span>
+                <button
+                  onClick={handleCopy}
+                  className="text-xs text-zinc-400 hover:text-white 
+                  border border-zinc-700 px-3 py-1 rounded-full 
+                  transition"
+                >
+                  {copied ? "Copied ✓" : "Copy"}
+                </button>
+              </div>
+              <p className="text-white text-sm leading-relaxed 
+              whitespace-pre-wrap">
+                {output}
+              </p>
+            </div>
+          )}
+
+          {/* Diff View */}
+          {viewMode === "diff" && (
+            <DiffView original={aiText} rewritten={output} />
+          )}
+
         </div>
       )}
 
