@@ -29,6 +29,8 @@ export default function Home() {
     setProfiles(loadProfiles());
   }, []);
 
+  const isOverLimit = aiText.length > 5000;
+
   const handleProfileSave = (
     id: Profile["id"],
     sample: string
@@ -47,6 +49,10 @@ export default function Home() {
   const handleHumanize = async (): Promise<void> => {
     if (!aiText || aiText.length < 50) {
       setError("Please enter at least 50 characters to rewrite.");
+      return;
+    }
+    if (aiText.length > 5000) {
+      setError("Text is too long. Please reduce to under 5000 characters. ");
       return;
     }
     setError("");
@@ -138,13 +144,23 @@ export default function Home() {
       justify-center">
         <button
           onClick={handleHumanize}
-          disabled={loading}
-          className="bg-white text-black font-semibold 
-          px-8 py-3 rounded-full text-sm hover:bg-zinc-200 
-          transition disabled:opacity-50 
-          disabled:cursor-not-allowed"
+          disabled={loading || isOverLimit}
+          className={`
+              font-semibold px-8 py-3 rounded-full text-sm transition
+              disabled:cursor-not-allowed
+              ${
+                isOverLimit
+                  ? "bg-red-500/20 text-red-400 border border-red-500/30"
+                  : "bg-white text-black hover:bg-zinc-200 disabled:opacity-50"
+              }
+          `}
         >
-          {loading ? "Rewriting..." : "Humanize →"}
+          {loading 
+            ? "Rewriting..." 
+            : isOverLimit
+            ? "Text to long"
+            : "Humanize →"
+            }
         </button>
       </div>
 

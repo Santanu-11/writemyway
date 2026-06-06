@@ -15,6 +15,6 @@ export const minuteLimiter = new Ratelimit({
 
 export const dayLimiter = new Ratelimit({
   redis,
-  limiter: Ratelimit.slidingWindow(20, "24 h"),
+  limiter: Ratelimit.slidingWindow(50, "24 h"),
   prefix: "writemyway:day",
 });
